@@ -41,7 +41,7 @@ wss.on("connection", ws => {
 });
 
 
-// ---- SerialPort Setup (adjust COM port!) ----
+// ---- SerialPort Setup ----
 const arduinoPort = new SerialPort({
   path: "/dev/pts/3", // or "/dev/ttyACM0"
   baudRate: 9600,
@@ -62,9 +62,6 @@ parser.on("data", line => {
     });
   }
 });
-
-
-
 
 // --- Utility Functions ---
 function sendToArduino(message) {

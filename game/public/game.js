@@ -66,7 +66,7 @@ function spawnObstacle() {
         y: canvas.height - groundHeight - height,
         width: 30,
         height: height,
-	counted: false
+        counted: false
     });
 }
 
@@ -92,17 +92,17 @@ function update() {
     obstacles.forEach(o => {
         o.x -= gameSpeed;
 
-	// If the obstacle passed the player and was not counted yet:
-	if (!o.counted && o.x + o.width < player.x) {
-	    o.counted = true;
-	    score += 1;
+        // If the obstacle passed the player and was not counted yet:
+        if (!o.counted && o.x + o.width < player.x) {
+            o.counted = true;
+            score += 1;
 
-	    // Send updated score to backend
-	    sendToServer({
-		type: "score",
-		score: Math.floor(score)
-	    });
-	}
+            // Send updated score to backend
+            sendToServer({
+                type: "score",
+                score: Math.floor(score)
+            });
+        }
     });
 
     // Remove off-screen obstacles
@@ -118,21 +118,19 @@ function update() {
         ) {
             // GAME OVER
             alive = false;
-	    deathCount++;
+            deathCount++;
 
             gameOverUI.classList.remove("hidden");
 
 
-	    // Send death count to backend
-	    sendToServer({
-		type: "death",
-		deaths: deathCount
-	    });
+            // Send death count to backend
+            sendToServer({
+                type: "death",
+                deaths: deathCount
+            });
         }
     }
 
-    // Score increases with time
-    score += 0.02;
     scoreDisplay.innerText = Math.floor(score);
 
     draw();
