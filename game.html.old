@@ -61,6 +61,9 @@
 ------------------------------ */
 const gameArea = document.getElementById("gameArea");
 const playerEl = document.getElementById("player");
+const PLATFORM_SPACING = 100;
+const PLATFORM_WIDTH = 80;
+
 
 const gameWidth = 400;
 const gameHeight = 600;
@@ -112,14 +115,14 @@ function update() {
     player.velocityY += player.gravity;
     player.y += player.velocityY;
 
-    // scroll platforms down as the player rises
+    // Scroll world down as player rises
     if (player.y < 250) {
         let offset = 250 - player.y;
         player.y = 250;
         platforms.forEach(p => p.y += offset);
     }
 
-    // collision with platforms
+    // Collision detection
     platforms.forEach(p => {
         if (
             player.x + player.width > p.x &&
@@ -132,7 +135,22 @@ function update() {
         }
     });
 
-    // game over
+    /* ------------------------------
+        NEW PLATFORM MANAGEMENT
+    ------------------------------ */
+
+    // remove platforms that fall below screen
+    platforms = platforms.filter(p => p.y < gameHeight);
+
+    // find highest platform
+    let highestPlatformY = Math.min(...platforms.map(p => p.y));
+
+    // generate new platforms above
+    if (highestPlatformY > 0) {
+        spawnPlatform(highestPlatformY - PLATFORM_SPACING);
+    }
+
+    // Game Over: fell below screen
     if (player.y > gameHeight) {
         alert("Game Over!");
         document.location.reload();
@@ -141,6 +159,7 @@ function update() {
     draw();
     requestAnimationFrame(update);
 }
+
 
 /* ------------------------------
    DRAW

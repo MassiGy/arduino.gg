@@ -1,0 +1,39 @@
+body {
+    margin: 0;
+    background: #1E1E1E;
+    overflow: hidden;
+    font-family: sans-serif;
+}
+
+canvas {
+    display: block;
+    background: linear-gradient(#222, #111);
+}
+
+#score {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: white;
+    font-size: 30px;
+}
+
+#game-over {
+    position: absolute;
+    top: 40%;
+    width: 100%;
+    text-align: center;
+    color: white;
+    font-size: 40px;
+}
+
+#game-over.hidden {
+    display: none;
+}
+
+#restart-btn {
+    padding: 10px 20px;
+    font-size: 20px;
+    margin-top: 10px;
+}
+
