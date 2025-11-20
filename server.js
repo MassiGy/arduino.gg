@@ -16,7 +16,30 @@ const server = app.listen(port, () => {
 const wss = new WebSocket.Server({ server });
 wss.on("connection", ws => {
   console.log("Client connected");
+
+  ws.on("message", msg => {
+    try {
+      const data = JSON.parse(msg);
+
+      if (data.type === "score") {
+        console.log("Score update:", data.score);
+
+        // send to Arduino
+        sendToArduino(`S${data.score}`);
+      }
+
+      if (data.type === "death") {
+        console.log("Death update:", data.deaths);
+
+        // send to Arduino
+        sendToArduino(`D${data.deaths}`);
+      }
+    } catch (e) {
+      console.error("Invalid message", e);
+    }
+  });
 });
+
 
 // ---- SerialPort Setup (adjust COM port!) ----
 const arduinoPort = new SerialPort({
@@ -39,4 +62,16 @@ parser.on("data", line => {
     });
   }
 });
+
+
+
+
+// --- Utility Functions ---
+function sendToArduino(message) {
+  if (arduinoPort.isOpen) {
+    arduinoPort.write(message + "\n", err => {
+      if (err) return console.error("Serial write error:", err);
+    });
+  }
+}
 

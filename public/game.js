@@ -1,8 +1,10 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+// INTERNAL resolution (kept fixed for consistency)
 canvas.width = 800;
 canvas.height = 400;
+
 
 // ------- GAME VARIABLES -------
 let player = {
@@ -20,7 +22,9 @@ let groundHeight = 80;
 let obstacles = [];
 let gameSpeed = 6;
 let score = 0;
+let deathCount = 0;
 let alive = true;
+
 
 // UI elements
 const scoreDisplay = document.getElementById("score");
@@ -35,7 +39,7 @@ function jump() {
     }
 }
 
-// ------- WEB SOCKET (FROM ARDUINO) -------
+// ------- WEB SOCKET  -------
 const ws = new WebSocket("ws://" + window.location.host);
 
 ws.onmessage = msg => {
@@ -45,6 +49,15 @@ ws.onmessage = msg => {
     }
 };
 
+// Send events TO the server
+function sendToServer(data) {
+    if (ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(data));
+    }
+}
+
+
+
 // ------- OBSTACLE GENERATION -------
 function spawnObstacle() {
     let height = 40 + Math.random() * 30;
@@ -52,7 +65,8 @@ function spawnObstacle() {
         x: canvas.width + 50,
         y: canvas.height - groundHeight - height,
         width: 30,
-        height: height
+        height: height,
+	counted: false
     });
 }
 
@@ -77,6 +91,18 @@ function update() {
     // --- Obstacles ---
     obstacles.forEach(o => {
         o.x -= gameSpeed;
+
+	// If the obstacle passed the player and was not counted yet:
+	if (!o.counted && o.x + o.width < player.x) {
+	    o.counted = true;
+	    score += 1;
+
+	    // Send updated score to backend
+	    sendToServer({
+		type: "score",
+		score: Math.floor(score)
+	    });
+	}
     });
 
     // Remove off-screen obstacles
@@ -92,7 +118,16 @@ function update() {
         ) {
             // GAME OVER
             alive = false;
+	    deathCount++;
+
             gameOverUI.classList.remove("hidden");
+
+
+	    // Send death count to backend
+	    sendToServer({
+		type: "death",
+		deaths: deathCount
+	    });
         }
     }
 
@@ -146,6 +181,12 @@ document.addEventListener("keydown", (e) => {
         jump();
     }
 });
+
+// ---- MOBILE TAP-TO-JUMP ----
+canvas.addEventListener("touchstart", () => {
+    jump();
+});
+
 
 
 // Start game
