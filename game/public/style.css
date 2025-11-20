@@ -1,0 +1,60 @@
+body {
+    margin: 0;
+    background: #1E1E1E;
+    overflow: hidden;
+    font-family: sans-serif;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    height: 100vh;
+}
+
+/* Center container */
+#game-container {
+    position: relative;
+    width: 90vw;         /* responsive width */
+    max-width: 800px;    /* match canvas width */
+    aspect-ratio: 2 / 1; /* 800x400 */
+}
+
+/* Canvas scales inside container */
+canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    background: linear-gradient(#222, #111);
+}
+
+/* Score inside container */
+#score {
+    position: absolute;
+    top: 10px;
+    left: 15px;
+    color: white;
+    font-size: 24px;
+    z-index: 2;
+}
+
+/* Game over UI also inside container */
+#game-over {
+    position: absolute;
+    top: 40%;
+    width: 100%;
+    text-align: center;
+    color: white;
+    font-size: 40px;
+    z-index: 2;
+}
+
+#game-over.hidden {
+    display: none;
+}
+
+#restart-btn {
+    padding: 10px 20px;
+    font-size: 20px;
+    margin-top: 10px;
+}
+
