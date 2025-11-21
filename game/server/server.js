@@ -19,6 +19,11 @@ wss.on("connection", ws => {
     try {
       const data = JSON.parse(msg);
 
+      if(data.type == "input") {
+        console.log("User  input: ", data.action);
+        sendToArduino(String(data.action).toUpperCase())
+      }
+
       if (data.type === "score") {
         console.log("Score update:", data.score);
 
@@ -41,7 +46,7 @@ wss.on("connection", ws => {
 
 // ---- SerialPort Setup ----
 const arduinoPort = new SerialPort({
-  path: "/dev/pts/8", // or "/dev/ttyACM0"
+  path: "/dev/pts/4", // or "/dev/ttyACM0"
   baudRate: 9600,
 });
 
