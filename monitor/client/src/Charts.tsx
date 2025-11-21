@@ -7,12 +7,25 @@ import {
   LinearScale,
   Legend,
   Tooltip,
+  type ChartData,
 } from "chart.js";
 
-ChartJS.register(LineElement, PointElement, CategoryScale, LinearScale, Legend, Tooltip);
+ChartJS.register(
+  LineElement,
+  PointElement,
+  CategoryScale,
+  LinearScale,
+  Legend,
+  Tooltip
+);
 
-export default function Charts({ scoreHistory, deathHistory }) {
-  const data = {
+type ChartsProps = {
+  scoreHistory: number[];
+  deathHistory: number[];
+};
+
+export default function Charts({ scoreHistory, deathHistory }: ChartsProps) {
+  const data: ChartData<"line"> = {
     labels: scoreHistory.map((_, i) => i),
     datasets: [
       {

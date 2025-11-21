@@ -3,18 +3,25 @@ import StatsCard from "./StatsCard";
 import SerialFeed from "./SerialFeed";
 import Charts from "./Charts";
 
+// Define the shape of the messages coming from WebSocket
+type WSData =
+  | { action: "jump" }
+  | { type: "score"; score: number }
+  | { type: "death"; deaths: number };
+
 export default function Dashboard() {
-  const [score, setScore] = useState(0);
-  const [deaths, setDeaths] = useState(0);
-  const [lastJumpTime, setLastJumpTime] = useState(null);
-  const [connected, setConnected] = useState(false);
-  const [serialLog, setSerialLog] = useState([]);
+  const [score, setScore] = useState<number>(0);
+  const [deaths, setDeaths] = useState<number>(0);
+  const [lastJumpTime, setLastJumpTime] = useState<number | null>(null);
+  const [connected, setConnected] = useState<boolean>(false);
+  const [serialLog, setSerialLog] = useState<string[]>([]);
 
   // new history arrays for charts
-  const [scoreHistory, setScoreHistory] = useState([]);
-  const [deathHistory, setDeathHistory] = useState([]);
+  const [scoreHistory, setScoreHistory] = useState<number[]>([]);
+  const [deathHistory, setDeathHistory] = useState<number[]>([]);
 
-  const wsRef = useRef(null);
+  // WebSocket reference
+  const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
     const ws = new WebSocket("ws://" + window.location.host);
@@ -24,24 +31,30 @@ export default function Dashboard() {
     ws.onclose = () => setConnected(false);
 
     ws.onmessage = (msg) => {
-      const data = JSON.parse(msg.data);
+      const data: WSData = JSON.parse(msg.data);
 
       // raw log
       setSerialLog((log) => [...log.slice(-200), JSON.stringify(data)]);
 
-      if (data.action === "jump") {
+      if ("action" in data && data.action === "jump") {
         setLastJumpTime(Date.now());
       }
 
-      if (data.type === "score") {
-        setScore(data.score);
-        setScoreHistory((h) => [...h.slice(-200), data.score]);
-      }
+      if ("type" in data) {
+        if (data.type === "score") {
+          setScore(data.score);
+          setScoreHistory((h) => [...h.slice(-200), data.score]);
+        }
 
-      if (data.type === "death") {
-        setDeaths(data.deaths);
-        setDeathHistory((h) => [...h.slice(-200), data.deaths]);
+        if (data.type === "death") {
+          setDeaths(data.deaths);
+          setDeathHistory((h) => [...h.slice(-200), data.deaths]);
+        }
       }
+    };
+
+    return () => {
+      ws.close();
     };
   }, []);
 

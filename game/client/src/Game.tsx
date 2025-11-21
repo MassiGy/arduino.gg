@@ -1,16 +1,33 @@
 import { useEffect, useRef, useState } from "react";
 
+type Obstacle = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  counted: boolean;
+};
+
+type Player = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  vy: number;
+  gravity: number;
+  jumpPower: number;
+  grounded: boolean;
+};
+
 export default function Game() {
-  const canvasRef = useRef(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
 
   const [score, setScore] = useState(0);
   const [deathCount, setDeathCount] = useState(0);
   const [alive, setAlive] = useState(true);
 
-  const wsRef = useRef(null);
-
-  // ------- GAME OBJECTS -------
-  const player = useRef({
+  const player = useRef<Player>({
     x: 80,
     y: 0,
     width: 40,
@@ -22,7 +39,7 @@ export default function Game() {
   });
 
   const groundHeight = 80;
-  const obstacles = useRef([]);
+  const obstacles = useRef<Obstacle[]>([]);
   const gameSpeed = 3;
 
   // ------- JUMP -------
@@ -39,14 +56,18 @@ export default function Game() {
     wsRef.current = ws;
 
     ws.onmessage = (msg) => {
-      const data = JSON.parse(msg.data);
-      if (data.action === "jump") jump();
+      try {
+        const data = JSON.parse(msg.data);
+        if (data.action === "jump") jump();
+      } catch (e) {
+        console.error("Invalid WS message", e);
+      }
     };
 
     return () => ws.close();
   }, []);
 
-  function sendToServer(data) {
+  function sendToServer(data: any) {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(data));
     }
@@ -58,7 +79,7 @@ export default function Game() {
       if (alive) {
         const height = 40 + Math.random() * 30;
         obstacles.current.push({
-          x: 800 + 50,
+          x: 850,
           y: 400 - groundHeight - height,
           width: 30,
           height,
@@ -72,8 +93,11 @@ export default function Game() {
 
   // ------- GAME LOOP -------
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
+    const canvas = canvasRef.current!;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d")!;
+    if (!ctx) return;
 
     canvas.width = 800;
     canvas.height = 400;
@@ -92,13 +116,17 @@ export default function Game() {
 
       // Obstacles
       ctx.fillStyle = "#FF4444";
-      obstacles.current.forEach((o) => {
+      for (let o of obstacles.current) {
         ctx.fillRect(o.x, o.y, o.width, o.height);
-      });
+      }
     }
 
     function update() {
-      if (!alive) return;
+      if (!alive) {
+        draw();
+        requestAnimationFrame(update);
+        return;
+      }
 
       const P = player.current;
 
@@ -112,20 +140,24 @@ export default function Game() {
         P.grounded = true;
       }
 
-      // Obstacles
-      obstacles.current.forEach((o) => {
-        o.x -= gameSpeed;
+      // Move obstacles
+      obstacles.current = obstacles.current
+        .map((o) => {
+          const newO = { ...o, x: o.x - gameSpeed };
 
-        if (!o.counted && o.x + o.width < P.x) {
-          o.counted = true;
-          setScore((s) => {
-            sendToServer({ type: "score", score: s + 1 });
-            return s + 1;
-          });
-        }
-      });
+          // Score increment
+          if (!newO.counted && newO.x + newO.width < P.x) {
+            newO.counted = true;
+            setScore((s) => {
+              const next = s + 1;
+              sendToServer({ type: "score", score: next });
+              return next;
+            });
+          }
 
-      obstacles.current = obstacles.current.filter((o) => o.x + o.width > 0);
+          return newO;
+        })
+        .filter((o) => o.x + o.width > 0);
 
       // Collision
       for (let o of obstacles.current) {
@@ -137,8 +169,9 @@ export default function Game() {
         ) {
           setAlive(false);
           setDeathCount((d) => {
-            sendToServer({ type: "death", deaths: d + 1 });
-            return d + 1;
+            const next = d + 1;
+            sendToServer({ type: "death", deaths: next });
+            return next;
           });
         }
       }
@@ -163,7 +196,7 @@ export default function Game() {
 
   // ------- INPUT EVENTS -------
   useEffect(() => {
-    const handleKey = (e) => {
+    const handleKey = (e: KeyboardEvent) => {
       if (e.code === "Space") {
         e.preventDefault();
         jump();
