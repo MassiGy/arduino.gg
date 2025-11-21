@@ -1,10 +1,25 @@
+#!/usr/bin/env node
+
 const { SerialPort, ReadlineParser } = require("serialport");
 const express = require("express");
 const http = require("http");
 const WebSocket = require("ws");
 
-const PORT_NAME = "/dev/pts/3";
-const BAUD = 9600;
+// ---------------------------
+// COMMAND LINE ARGUMENTS
+// ---------------------------
+//
+// Usage:
+//   node monitor-arduino.js --serial=/dev/ttyUSB0 --baud=9600 --http=8000
+//
+
+const args = require("minimist")(process.argv.slice(2), {
+  string: ["serial", "baud", "http"],
+});
+
+const PORT_NAME = args.serial;
+const BAUD = parseInt(args.baud, 10);
+const HTTP_PORT = parseInt(args.http, 10);
 
 // ---------------------------
 // SERIAL PORT SETUP
@@ -48,13 +63,11 @@ parser.on("data", (raw) => {
   const line = raw.trim();
   console.log("Serial:", line);
 
-  // --- JUMP ---
   if (line === "JUMP") {
     broadcast({ type: "input", action: "jump" });
     return;
   }
 
-  // --- SCORE ---
   if (line.startsWith("S")) {
     const value = parseInt(line.substring(1), 10);
     if (!isNaN(value)) {
@@ -63,7 +76,6 @@ parser.on("data", (raw) => {
     return;
   }
 
-  // --- DEATHS ---
   if (line.startsWith("D")) {
     const value = parseInt(line.substring(1), 10);
     if (!isNaN(value)) {
@@ -72,14 +84,12 @@ parser.on("data", (raw) => {
     return;
   }
 
-  // Optional: forward unknown messages too
   broadcast({ type: "unknown", raw: line });
 });
 
 // ---------------------------
-// START HTTP SERVER
+// START SERVER
 // ---------------------------
-const HTTP_PORT = 8000;
 server.listen(HTTP_PORT, () => {
   console.log(`HTTP/WebSocket server running at http://localhost:${HTTP_PORT}`);
 });
