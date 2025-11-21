@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState } from "react";
+
+export default function Game() {
+  const canvasRef = useRef(null);
+
+  const [score, setScore] = useState(0);
+  const [deathCount, setDeathCount] = useState(0);
+  const [alive, setAlive] = useState(true);
+
+  const wsRef = useRef(null);
+
+  // ------- GAME OBJECTS -------
+  const player = useRef({
+    x: 80,
+    y: 0,
+    width: 40,
+    height: 40,
+    vy: 0,
+    gravity: 0.4,
+    jumpPower: -12,
+    grounded: false,
+  });
+
+  const groundHeight = 80;
+  const obstacles = useRef([]);
+  const gameSpeed = 3;
+
+  // ------- JUMP -------
+  function jump() {
+    if (player.current.grounded) {
+      player.current.vy = player.current.jumpPower;
+      player.current.grounded = false;
+    }
+  }
+
+  // ------- WEBSOCKET -------
+  useEffect(() => {
+    const ws = new WebSocket("ws://" + window.location.host);
+    wsRef.current = ws;
+
+    ws.onmessage = (msg) => {
+      const data = JSON.parse(msg.data);
+      if (data.action === "jump") jump();
+    };
+
+    return () => ws.close();
+  }, []);
+
+  function sendToServer(data) {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify(data));
+    }
+  }
+
+  // ------- SPAWN OBSTACLES -------
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (alive) {
+        const height = 40 + Math.random() * 30;
+        obstacles.current.push({
+          x: 800 + 50,
+          y: 400 - groundHeight - height,
+          width: 30,
+          height,
+          counted: false,
+        });
+      }
+    }, 1500);
+
+    return () => clearInterval(interval);
+  }, [alive]);
+
+  // ------- GAME LOOP -------
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = 800;
+    canvas.height = 400;
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Ground
+      ctx.fillStyle = "#444";
+      ctx.fillRect(0, canvas.height - groundHeight, canvas.width, groundHeight);
+
+      // Player
+      const P = player.current;
+      ctx.fillStyle = "#00DBFF";
+      ctx.fillRect(P.x, P.y, P.width, P.height);
+
+      // Obstacles
+      ctx.fillStyle = "#FF4444";
+      obstacles.current.forEach((o) => {
+        ctx.fillRect(o.x, o.y, o.width, o.height);
+      });
+    }
+
+    function update() {
+      if (!alive) return;
+
+      const P = player.current;
+
+      // Physics
+      P.vy += P.gravity;
+      P.y += P.vy;
+
+      if (P.y + P.height >= canvas.height - groundHeight) {
+        P.y = canvas.height - groundHeight - P.height;
+        P.vy = 0;
+        P.grounded = true;
+      }
+
+      // Obstacles
+      obstacles.current.forEach((o) => {
+        o.x -= gameSpeed;
+
+        if (!o.counted && o.x + o.width < P.x) {
+          o.counted = true;
+          setScore((s) => {
+            sendToServer({ type: "score", score: s + 1 });
+            return s + 1;
+          });
+        }
+      });
+
+      obstacles.current = obstacles.current.filter((o) => o.x + o.width > 0);
+
+      // Collision
+      for (let o of obstacles.current) {
+        if (
+          P.x < o.x + o.width &&
+          P.x + P.width > o.x &&
+          P.y < o.y + o.height &&
+          P.y + P.height > o.y
+        ) {
+          setAlive(false);
+          setDeathCount((d) => {
+            sendToServer({ type: "death", deaths: d + 1 });
+            return d + 1;
+          });
+        }
+      }
+
+      draw();
+      requestAnimationFrame(update);
+    }
+
+    update();
+  }, [alive]);
+
+  // ------- RESTART -------
+  function restart() {
+    player.current.y = 0;
+    player.current.vy = 0;
+    player.current.grounded = false;
+
+    obstacles.current = [];
+    setScore(0);
+    setAlive(true);
+  }
+
+  // ------- INPUT EVENTS -------
+  useEffect(() => {
+    const handleKey = (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        jump();
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+
+    return () => document.removeEventListener("keydown", handleKey);
+  }, []);
+
+  return (
+    <div id="game-container" style={{ position: "relative" }}>
+      <canvas
+        id="gameCanvas"
+        ref={canvasRef}
+        onTouchStart={jump}
+        style={{ width: "100%", height: "100%" }}
+      />
+
+      <div id="score">{score}</div>
+
+      {!alive && (
+        <div id="game-over">
+          <p>Game Over</p>
+          <button id="restart-btn" onClick={restart}>
+            Restart
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
