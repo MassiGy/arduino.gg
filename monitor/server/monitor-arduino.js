@@ -3,7 +3,7 @@ const express = require("express");
 const http = require("http");
 const WebSocket = require("ws");
 
-const PORT_NAME = "/dev/pts/2"; 
+const PORT_NAME = "/dev/pts/7"; 
 const BAUD = 9600;
 
 // ---------------------------
