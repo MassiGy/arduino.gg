@@ -1,0 +1,97 @@
+body {
+  margin: 0;
+  background: #1a1a1a;
+  font-family: Arial, sans-serif;
+  color: #fff;
+}
+
+.dashboard-container {
+  max-width: 1000px;
+  margin: auto;
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.status-bar {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 18px;
+}
+
+.indicator {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+
+.indicator.on {
+  background: #00ff88;
+}
+
+.indicator.off {
+  background: #ff4444;
+}
+
+/* GRID BECOMES SINGLE-COLUMN ON MOBILE */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.stats-card {
+  background: #262626;
+  border-left: 5px solid;
+  padding: 20px;
+  border-radius: 8px;
+}
+
+.stats-card h2 {
+  margin: 0;
+  opacity: 0.7;
+}
+
+.stats-card p {
+  font-size: 32px;
+  margin: 10px 0 0;
+}
+
+.serial-feed {
+  background: #202020;
+  padding: 15px;
+  margin-top: 25px;
+  border-radius: 6px;
+}
+
+.serial-feed h2 {
+  margin-top: 0;
+}
+
+.terminal {
+  background: #111;
+  padding: 10px;
+  font-family: monospace;
+  max-height: 250px;
+  overflow-y: auto;
+  border-radius: 4px;
+}
+
+.line {
+  font-size: 14px;
+  margin: 3px 0;
+}
+
+/* CHART */
+.chart-container {
+  background: #222;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 25px;
+}

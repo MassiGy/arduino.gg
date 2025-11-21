@@ -5,9 +5,8 @@ const WebSocket = require('ws');
 const app = express();
 const port = 3000;
 
-// ---- Express Serve Static Files ----
-app.use(express.static("public"));
 
+// ---- Express Serve Static Files ----
 const server = app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
 });
@@ -20,6 +19,11 @@ wss.on("connection", ws => {
   ws.on("message", msg => {
     try {
       const data = JSON.parse(msg);
+
+      if(data.type == "input") {
+        console.log("User  input: ", data.action);
+        sendToArduino(String(data.action).toUpperCase())
+      }
 
       if (data.type === "score") {
         console.log("Score update:", data.score);
@@ -43,7 +47,7 @@ wss.on("connection", ws => {
 
 // ---- SerialPort Setup ----
 const arduinoPort = new SerialPort({
-  path: "/dev/pts/3", // or "/dev/ttyACM0"
+  path: "/dev/pts/4", // or "/dev/ttyACM0"
   baudRate: 9600,
 });
 
