@@ -6,8 +6,6 @@ const app = express();
 const port = 3000;
 
 // ---- Express Serve Static Files ----
-app.use(express.static("public"));
-
 const server = app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
 });

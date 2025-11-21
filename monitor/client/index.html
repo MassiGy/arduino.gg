@@ -1,31 +1,13 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <title>Arduino Serial Monitor</title>
-  <style>
-    body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
-    h1 { margin-bottom: 10px; }
-  </style>
-</head>
-<body>
-  <h1>Arduino Serial Data</h1>
-  <div>Score: <span id="score">0</span></div>
-  <div>Deaths: <span id="deaths">0</span></div>
-
-  <script>
-    const ws = new WebSocket(`ws://${window.location.host}`);
-
-    ws.onmessage = (event) => {
-      const line = event.data.trim();
-      if (line.startsWith("S")) {
-        document.getElementById("score").innerText = line.slice(1);
-      } else if (line.startsWith("D")) {
-        document.getElementById("deaths").innerText = line.slice(1);
-      }
-    };
-
-    ws.onopen = () => console.log("Connected to WebSocket server");
-    ws.onclose = () => console.log("Disconnected from WebSocket server");
-  </script>
-</body>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>client</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

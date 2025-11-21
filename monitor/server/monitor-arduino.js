@@ -3,10 +3,12 @@ const express = require("express");
 const http = require("http");
 const WebSocket = require("ws");
 
-const PORT_NAME = "/dev/pts/2";
+const PORT_NAME = "/dev/pts/2"; 
 const BAUD = 9600;
 
-// --- Serial port setup ---
+// ---------------------------
+// SERIAL PORT SETUP
+// ---------------------------
 const port = new SerialPort({
   path: PORT_NAME,
   baudRate: BAUD,
@@ -15,49 +17,69 @@ const port = new SerialPort({
 const parser = port.pipe(new ReadlineParser({ delimiter: "\n" }));
 
 port.on("open", () => {
-  console.log(`Arduino Simulator running on ${PORT_NAME}`);
-  console.log("Sending JUMP every 2 seconds…");
+  console.log(`Listening to Arduino on ${PORT_NAME} at ${BAUD} baud`);
 });
 
-// Send "JUMP" every 2 seconds
-// setInterval(() => {
-//   port.write("JUMP\n");
-//   console.log("Sent: JUMP");
-// }, 2000);
-
-// --- Express server setup ---
+// ---------------------------
+// WEBSERVER + WEBSOCKET
+// ---------------------------
 const app = express();
 const server = http.createServer(app);
-
-// Serve HTML page
-app.get("/", (req, res) => {
-  res.sendFile(__dirname + "/index.html");
-});
-
-// --- WebSocket server ---
 const wss = new WebSocket.Server({ server });
 
 wss.on("connection", (ws) => {
-  console.log("New WebSocket client connected");
+  console.log("WebSocket client connected");
 });
 
-// Broadcast function
-function broadcast(data) {
+// broadcast helper
+function broadcast(obj) {
+  const msg = JSON.stringify(obj);
   wss.clients.forEach((client) => {
     if (client.readyState === WebSocket.OPEN) {
-      client.send(data);
+      client.send(msg);
     }
   });
 }
 
-// Listen to serial data and broadcast
-parser.on("data", (line) => {
-  console.log("Received from serial:", line);
-  broadcast(line.trim());
+// ---------------------------
+// PARSE SERIAL AND FORWARD
+// ---------------------------
+parser.on("data", (raw) => {
+  const line = raw.trim();
+  console.log("Serial:", line);
+
+  // --- JUMP ---
+  if (line === "JUMP") {
+    broadcast({ action: "jump" });
+    return;
+  }
+
+  // --- SCORE ---
+  if (line.startsWith("S")) {
+    const value = parseInt(line.substring(1), 10);
+    if (!isNaN(value)) {
+      broadcast({ type: "score", score: value });
+    }
+    return;
+  }
+
+  // --- DEATHS ---
+  if (line.startsWith("D")) {
+    const value = parseInt(line.substring(1), 10);
+    if (!isNaN(value)) {
+      broadcast({ type: "death", deaths: value });
+    }
+    return;
+  }
+
+  // Optional: forward unknown messages too
+  broadcast({ type: "unknown", raw: line });
 });
 
-// Start HTTP server
+// ---------------------------
+// START HTTP SERVER
+// ---------------------------
 const HTTP_PORT = 8000;
 server.listen(HTTP_PORT, () => {
-  console.log(`Server running at http://localhost:${HTTP_PORT}`);
+  console.log(`HTTP/WebSocket server running at http://localhost:${HTTP_PORT}`);
 });
