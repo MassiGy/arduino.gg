@@ -22,6 +22,8 @@ type Player = {
 export default function Game() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+
 
   const [score, setScore] = useState(0);
   const [deathCount, setDeathCount] = useState(0);
@@ -40,7 +42,7 @@ export default function Game() {
 
   const groundHeight = 80;
   const obstacles = useRef<Obstacle[]>([]);
-  const gameSpeed = 3;
+  const gameSpeed = 6;
 
   // ------- JUMP -------
   function jump() {
@@ -52,13 +54,13 @@ export default function Game() {
 
   // ------- WEBSOCKET -------
   useEffect(() => {
-    const ws = new WebSocket("ws://" + window.location.host);
+    const ws = new WebSocket("ws://localhost:3000");
     wsRef.current = ws;
 
     ws.onmessage = (msg) => {
       try {
         const data = JSON.parse(msg.data);
-        if (data.action === "jump") jump();
+        if (String(data.action).toLowerCase() === "jump") jump();
       } catch (e) {
         console.error("Invalid WS message", e);
       }
@@ -123,9 +125,8 @@ export default function Game() {
 
     function update() {
       if (!alive) {
-        draw();
-        requestAnimationFrame(update);
-        return;
+        draw(); // final frame
+        return; // ← STOP THE LOOP HERE
       }
 
       const P = player.current;
@@ -140,12 +141,11 @@ export default function Game() {
         P.grounded = true;
       }
 
-      // Move obstacles
+      // Move obstacles and scoring
       obstacles.current = obstacles.current
         .map((o) => {
           const newO = { ...o, x: o.x - gameSpeed };
 
-          // Score increment
           if (!newO.counted && newO.x + newO.width < P.x) {
             newO.counted = true;
             setScore((s) => {
@@ -159,7 +159,7 @@ export default function Game() {
         })
         .filter((o) => o.x + o.width > 0);
 
-      // Collision
+      // Collision detection
       for (let o of obstacles.current) {
         if (
           P.x < o.x + o.width &&
@@ -177,14 +177,25 @@ export default function Game() {
       }
 
       draw();
-      requestAnimationFrame(update);
+      animationFrameRef.current = requestAnimationFrame(update);
     }
 
-    update();
+    animationFrameRef.current = requestAnimationFrame(update);
+
+    return () => {
+      if (animationFrameRef.current !== null) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+    };
   }, [alive]);
+
 
   // ------- RESTART -------
   function restart() {
+    if (animationFrameRef.current !== null) {
+      cancelAnimationFrame(animationFrameRef.current);
+    }
+
     player.current.y = 0;
     player.current.vy = 0;
     player.current.grounded = false;
@@ -194,12 +205,17 @@ export default function Game() {
     setAlive(true);
   }
 
+
   // ------- INPUT EVENTS -------
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.code === "Space") {
         e.preventDefault();
         jump();
+        sendToServer({
+          type: "input",
+          action: "jump"
+        })
       }
     };
     document.addEventListener("keydown", handleKey);

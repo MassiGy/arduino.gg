@@ -3,7 +3,7 @@ const express = require("express");
 const http = require("http");
 const WebSocket = require("ws");
 
-const PORT_NAME = "/dev/pts/7"; 
+const PORT_NAME = "/dev/pts/3";
 const BAUD = 9600;
 
 // ---------------------------
@@ -50,7 +50,7 @@ parser.on("data", (raw) => {
 
   // --- JUMP ---
   if (line === "JUMP") {
-    broadcast({ action: "jump" });
+    broadcast({ type: "input", action: "jump" });
     return;
   }
 

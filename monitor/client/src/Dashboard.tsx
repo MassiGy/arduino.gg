@@ -24,7 +24,7 @@ export default function Dashboard() {
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
-    const ws = new WebSocket("ws://" + window.location.host);
+    const ws = new WebSocket("ws://localhost:8000");
     wsRef.current = ws;
 
     ws.onopen = () => setConnected(true);
@@ -36,7 +36,7 @@ export default function Dashboard() {
       // raw log
       setSerialLog((log) => [...log.slice(-200), JSON.stringify(data)]);
 
-      if ("action" in data && data.action === "jump") {
+      if ("action" in data && data.action.toLowerCase() === "jump") {
         setLastJumpTime(Date.now());
       }
 
