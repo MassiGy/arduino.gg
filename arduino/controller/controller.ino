@@ -109,5 +109,5 @@ void loop() {
   int displayValue = (globalScore * 100) + globalDeaths;
 
   // Le '2' indique qu'on allume le point décimal à la position 2 (SS.DD) pour séparer visuellement
-  sevseg.setNumber(displayValue, 2); 
+  sevseg.setNumber(displayValue, 2);
 }
