@@ -190,7 +190,7 @@ export default function Game() {
   }, [alive]);
 
 
-  // ------- RESTART -------
+// ------- RESTART -------
   function restart() {
     if (animationFrameRef.current !== null) {
       cancelAnimationFrame(animationFrameRef.current);
@@ -201,7 +201,11 @@ export default function Game() {
     player.current.grounded = false;
 
     obstacles.current = [];
-    setScore(0);
+    
+    setScore(0); 
+    
+    sendToServer({ type: "score", score: 0 }); 
+
     setAlive(true);
   }
 
