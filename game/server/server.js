@@ -47,7 +47,7 @@ wss.on("connection", ws => {
 
 // ---- SerialPort Setup ----
 const arduinoPort = new SerialPort({
-  path: "/dev/pts/4", // or "/dev/ttyACM0"
+  path: "/dev/ttyACM0",
   baudRate: 9600,
 });
 
