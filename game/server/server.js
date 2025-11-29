@@ -1,42 +1,46 @@
+// Chargement de la configuration sécurisée (.env)
 require('dotenv').config({ path: '../../.env' });
 
 const express = require('express');
 const { SerialPort, ReadlineParser } = require('serialport');
 const WebSocket = require('ws');
+// Import du module de base de données
 const { initDB, bufferGameRun } = require('./db/db');
 
 const app = express();
 const port = 3000;
 
-// --- Configuration Constants ---
-const SENSOR_ID = "ttyACM0"; // Identifiant du capteur pour la traçabilité BDD
-const MIN_SCORE_TO_SAVE = 2; // Score minimum pour enregistrer une partie
+// --- Configuration Métier ---
+const SENSOR_ID = "ttyACM0"; // Identifiant du capteur pour la BDD
+const MIN_SCORE_TO_SAVE = 2; // Seuil pour éviter le spam en BDD
 
-// --- Session Variables ---
+// --- Variables de Session ---
 let currentSessionScore = 0;
 let currentSessionDeaths = 0;
 
-// Initialisation de la base de données au démarrage
+// Initialisation BDD au démarrage
 initDB();
 
-// --- HTTP Server ---
+// --- Serveur HTTP ---
 const server = app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
+  console.log(`Serveur démarré sur http://localhost:${port}`);
 });
 
-// --- WebSocket Server ---
+// --- Serveur WebSocket ---
 const wss = new WebSocket.Server({ server });
 
-// --- Serial Port Configuration (Repeater Architecture) ---
+// --- Configuration Ports Série (Architecture Répéteur) ---
 
-// 1. Port Physique (Hardware) - Connexion directe Arduino
+// 1. Le Vrai Port (Pour le Jeu)
+// Connexion directe au matériel pour zéro latence
 const arduinoPort = new SerialPort({
   path: "/dev/ttyACM0",
   baudRate: 9600,
   autoOpen: true
 });
 
-// 2. Port Virtuel (Bridge) - Pour le monitoring
+// 2. Le Pont Virtuel (Pour le Moniteur)
+// Copie du trafic pour les graphiques
 const bridgePort = new SerialPort({
   path: "/dev/ttyBRIDGE",
   baudRate: 9600,
@@ -45,12 +49,11 @@ const bridgePort = new SerialPort({
 
 const parser = arduinoPort.pipe(new ReadlineParser());
 
-// --- Serial Data Reception (Arduino -> Server) ---
+// --- Réception Données (Arduino -> PC) ---
 parser.on("data", line => {
   const cleanLine = line.trim();
   
-  // Traitement pour le jeu : détection du saut
-  // Utilisation de includes() pour gérer la fragmentation potentielle des données
+  // 1. Traitement Jeu (Détection du saut)
   if (cleanLine.includes("JUMP")) {
     wss.clients.forEach(client => {
       if (client.readyState === WebSocket.OPEN) {
@@ -59,36 +62,35 @@ parser.on("data", line => {
     });
   }
 
-  // Duplication du trafic vers le port virtuel pour le moniteur
+  // 2. Copie vers Moniteur (Miroir)
   if (bridgePort.isOpen) {
     bridgePort.write(cleanLine + "\n");
   }
 });
 
-// --- Serial Data Transmission (Server -> Arduino) ---
+// --- Émission Données (PC -> Arduino) ---
 function sendToArduino(message) {
   const msg = message + "\n";
   
-  // Envoi au matériel réel (affichage score/morts)
+  // Envoi au matériel réel (Affichage)
   if (arduinoPort.isOpen) {
     arduinoPort.write(msg, err => {
-      if (err) console.error("Arduino Write Error:", err);
+      if (err) console.error("Erreur écriture Arduino :", err);
     });
   }
   
-  // Copie vers le moniteur via le pont virtuel
+  // Envoi au pont virtuel (Logs Moniteur)
   if (bridgePort.isOpen) {
     bridgePort.write(msg, err => {
-      if (err) console.error("Bridge Write Error:", err);
+      if (err) console.error("Erreur écriture Bridge :", err);
     });
   }
 }
 
-// --- WebSocket Management ---
+// --- WebSocket & Logique BDD ---
 wss.on("connection", ws => {
-  console.log("Client connected");
+  console.log("Client connecté");
 
-  // Réinitialisation de la session en cas de déconnexion du client
   ws.on("close", () => {
     currentSessionScore = 0;
   });
@@ -97,39 +99,34 @@ wss.on("connection", ws => {
     try {
       const data = JSON.parse(msg);
 
-      // Gestion des inputs clavier/touch
       if(data.type == "input") {
         sendToArduino(String(data.action).toUpperCase());
       }
 
-      // Gestion du Score
       if (data.type === "score") {
-        // Détection de fin de partie (Signal Restart reçu : score 0)
+        // Détection Fin de Partie (Signal Restart = 0)
         if (data.score === 0) {
-            // Sauvegarde en BDD si le score précédent était significatif
+            // Sauvegarde si le score précédent était pertinent
             if (currentSessionScore >= MIN_SCORE_TO_SAVE) {
-                console.log(`End of session. Score: ${currentSessionScore}. Saving to DB.`);
+                console.log(`Fin de session. Score: ${currentSessionScore}. Ajout au buffer.`);
                 bufferGameRun(SENSOR_ID, currentSessionScore, currentSessionDeaths);
             }
-            // Reset des compteurs pour la nouvelle partie
             currentSessionScore = 0;
             currentSessionDeaths = 0; 
         } else {
-            // Mise à jour du score courant
             currentSessionScore = data.score;
         }
 
         sendToArduino(`S${data.score}`);
       }
 
-      // Gestion des Morts
       if (data.type === "death") {
         currentSessionDeaths = data.deaths;
         sendToArduino(`D${data.deaths}`);
       }
 
     } catch (e) {
-      console.error("Invalid message:", e);
+      console.error("Erreur WS :", e);
     }
   });
 });
