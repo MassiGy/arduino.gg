@@ -1,18 +1,53 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:15-alpine
     container_name: jump_dash_db
     restart: always
     environment:
-      POSTGRES_USER: ${DB_USER}      
+      POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "${DB_PORT}:5432"          
+      - "${DB_PORT}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
+
+  game-server:
+    image: game-server
+    network_mode: "host"
+    container_name: game-server
+    stdin_open: true  
+    tty: true
+    depends_on:
+      - postgres
+
+  monitor-arduino:
+    image: monitor-arduino
+    network_mode: "host"
+    container_name: monitor-arduino
+    stdin_open: true
+    tty: true
+    command: --remote=ws://localhost:3001 --port=8080
+    depends_on:
+      - game-server
+
+  game-client:
+    image: game-client
+    network_mode: "host"
+    container_name: game-client
+    stdin_open: true
+    tty: true
+    depends_on:
+      - game-server
+
+  monitor-client:
+    image: monitor-client
+    network_mode: "host"
+    container_name: monitor-client
+    stdin_open: true
+    tty: true
+    depends_on:
+      - monitor-arduino
 
 volumes:
   db_data:
