@@ -1,16 +1,20 @@
-FROM node:18-slim
+# Use official Node.js LTS image
+FROM node:18-alpine
 
-# Create app directory
+# Set working directory
 WORKDIR /app
 
-# Copy dependency files
-COPY package.json package-lock.json* ./
+# Copy package.json and package-lock.json (if exists)
+COPY package*.json ./
 
 # Install dependencies
 RUN npm install --production
 
-# Copy source
-COPY monitor-arduino.js .
+# Copy the rest of the application
+COPY . .
 
-# Default command; overridden at runtime
-CMD ["node", "monitor-arduino.js"]
+# Expose default port (optional, can be overridden)
+EXPOSE 8080
+
+# Default command (arguments can be passed via docker run)
+ENTRYPOINT ["node", "monitor-arduino.js"]
