@@ -11,7 +11,7 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD, 
   database: process.env.DB_NAME,     
   port: process.env.DB_PORT || 5432, 
-  host: 'localhost',
+  host: process.env.DB_HOST || 'localhost',
 });
 
 // --- Configuration du Buffer d'Ecriture ---
