@@ -71,6 +71,8 @@ const arduinoPort = new SerialPort({
   path: `/dev/${SENSOR_ID}`,
   baudRate: BAUD_RATE,
   autoOpen: true
+}, err => {
+  console.log("Error on opening the serial port: ", err);
 });
 
 const parser = arduinoPort.pipe(new ReadlineParser());
@@ -160,5 +162,14 @@ wss.on("connection", ws => {
     } catch (e) {
       console.error("Erreur WS :", e);
     }
+  });
+});
+
+
+monitoringWSS.on("connection", ws => {
+  console.log("Monitor server connected!");
+
+  ws.on("close", () => {
+    console.log("Monitor server disconnected!");
   });
 });
