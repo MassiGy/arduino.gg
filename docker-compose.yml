@@ -4,6 +4,7 @@ services:
     container_name: jump_dash_db
     restart: always
     environment:
+      POSTGRES_HOST_AUTH_METHOD: "trust"
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
@@ -16,8 +17,9 @@ services:
     image: game-server
     network_mode: "host"
     container_name: game-server
-    stdin_open: true  
+    stdin_open: true
     tty: true
+    command: --gameWsPort=3000 --monitorsWsPort=3001 --minScore=5
     depends_on:
       - postgres
 
@@ -27,7 +29,7 @@ services:
     container_name: monitor-arduino
     stdin_open: true
     tty: true
-    command: --remote=ws://localhost:3001 --port=8080
+    command: --remote=ws://localhost:3001 --wsPort=8080
     depends_on:
       - game-server
 

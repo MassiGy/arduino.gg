@@ -10,8 +10,8 @@ const { initDB, bufferGameRun } = require('./db/db');
 // --- Lecture des arguments CLI ---
 const argv = minimist(process.argv.slice(2), {
   default: {
-    httpPort: 3000,
-    monitorPort: 3001,
+    gameWsPort: 3000,
+    monitorsWsPort: 3001,
     sensorId: "ttyACM0",
     baud: 9600,
     minScore: 2
@@ -19,8 +19,8 @@ const argv = minimist(process.argv.slice(2), {
 });
 
 // --- Configuration CLI ---
-const HTTP_PORT = argv.httpPort;
-const MONITOR_PORT = argv.monitorPort;
+const HTTP_PORT = argv.gameWsPort;
+const MONITOR_PORT = argv.monitorsWsPort;
 const SENSOR_ID = argv.sensorId;
 const MIN_SCORE_TO_SAVE = argv.minScore;
 const BAUD_RATE = argv.baud;
