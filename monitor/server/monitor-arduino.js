@@ -1,95 +1,56 @@
-#!/usr/bin/env node
+const WebSocket = require('ws');
+const minimist = require('minimist');
 
-const { SerialPort, ReadlineParser } = require("serialport");
-const express = require("express");
-const http = require("http");
-const WebSocket = require("ws");
+// ------- CLI ARGUMENTS -------
+// Example:
+// node monitor-arduino.js --remote=wss://remote.example.com --port=8080
 
-// ---------------------------
-// COMMAND LINE ARGUMENTS
-// ---------------------------
-//
-// Usage:
-//   node monitor-arduino.js --serial=/dev/ttyUSB0 --baud=9600 --http=8000
-//
+const args = minimist(process.argv.slice(2));
 
-const args = require("minimist")(process.argv.slice(2), {
-  string: ["serial", "baud", "http"],
+const REMOTE_WS_URL = args.remote || "ws://localhost:9000";
+const LOCAL_PORT = args.port || 8080;
+
+console.log("Remote WebSocket URL:", REMOTE_WS_URL);
+console.log("Local server port:", LOCAL_PORT);
+
+// ------- CONNECT TO REMOTE SERVER -------
+const remoteSocket = new WebSocket(REMOTE_WS_URL);
+
+remoteSocket.on('open', () => {
+  console.log("Connected to remote WebSocket server:", REMOTE_WS_URL);
 });
 
-const PORT_NAME = args.serial;
-const BAUD = parseInt(args.baud, 10);
-const HTTP_PORT = parseInt(args.http, 10);
-
-// ---------------------------
-// SERIAL PORT SETUP
-// ---------------------------
-const port = new SerialPort({
-  path: PORT_NAME,
-  baudRate: BAUD,
+remoteSocket.on('error', (err) => {
+  console.error("Remote WS error:", err);
 });
 
-const parser = port.pipe(new ReadlineParser({ delimiter: "\n" }));
-
-port.on("open", () => {
-  console.log(`Listening to Arduino on ${PORT_NAME} at ${BAUD} baud`);
+// ------- CREATE LOCAL SERVER -------
+const localWSS = new WebSocket.Server({ port: LOCAL_PORT }, () => {
+  console.log(`Local WebSocket server running on ws://localhost:${LOCAL_PORT}`);
 });
 
-// ---------------------------
-// WEBSERVER + WEBSOCKET
-// ---------------------------
-const app = express();
-const server = http.createServer(app);
-const wss = new WebSocket.Server({ server });
+let clients = [];
 
-wss.on("connection", (ws) => {
-  console.log("WebSocket client connected");
+// Handle clients connecting to local proxy
+localWSS.on('connection', (socket) => {
+  console.log("Client connected");
+  clients.push(socket);
+
+  socket.on('close', () => {
+    console.log("Client disconnected");
+    clients = clients.filter(s => s !== socket);
+  });
 });
 
-// broadcast helper
-function broadcast(obj) {
-  const msg = JSON.stringify(obj);
-  wss.clients.forEach((client) => {
+// ------- FORWARD REMOTE → LOCAL CLIENTS -------
+remoteSocket.on('message', (msg) => {
+
+  const text = msg.toString();   // convert Buffer → UTF-8 string
+  console.log("Received from remote:", text);
+
+  clients.forEach(client => {
     if (client.readyState === WebSocket.OPEN) {
-      client.send(msg);
+      client.send(text);     // send text, not binary
     }
   });
-}
-
-// ---------------------------
-// PARSE SERIAL AND FORWARD
-// ---------------------------
-parser.on("data", (raw) => {
-  const line = raw.trim();
-  console.log("Serial:", line);
-
-  if (line === "JUMP") {
-    broadcast({ type: "input", action: "jump" });
-    return;
-  }
-
-  if (line.startsWith("S")) {
-    const value = parseInt(line.substring(1), 10);
-    if (!isNaN(value)) {
-      broadcast({ type: "score", score: value });
-    }
-    return;
-  }
-
-  if (line.startsWith("D")) {
-    const value = parseInt(line.substring(1), 10);
-    if (!isNaN(value)) {
-      broadcast({ type: "death", deaths: value });
-    }
-    return;
-  }
-
-  broadcast({ type: "unknown", raw: line });
-});
-
-// ---------------------------
-// START SERVER
-// ---------------------------
-server.listen(HTTP_PORT, () => {
-  console.log(`HTTP/WebSocket server running at http://localhost:${HTTP_PORT}`);
 });
