@@ -5,9 +5,9 @@ services:
     restart: always
     environment:
       POSTGRES_HOST_AUTH_METHOD: "trust"
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER:-test}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-test}
+      POSTGRES_DB: ${DB_NAME:-game_db}
     ports:
       - "${DB_PORT}:5432"
     volumes:
