@@ -5,7 +5,7 @@ import Charts from "./Charts";
 
 // Define the shape of the messages coming from WebSocket
 type WSData =
-  | { action: "jump" }
+  | { type: "input"; action: "jump" }
   | { type: "score"; score: number }
   | { type: "death"; deaths: number };
 
@@ -24,13 +24,14 @@ export default function Dashboard() {
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
-    const ws = new WebSocket("ws://localhost:8000");
+    const ws = new WebSocket("ws://localhost:8080");
     wsRef.current = ws;
 
     ws.onopen = () => setConnected(true);
     ws.onclose = () => setConnected(false);
 
     ws.onmessage = (msg) => {
+      console.log(msg.data);
       const data: WSData = JSON.parse(msg.data);
 
       // raw log
