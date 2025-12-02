@@ -1,16 +1,14 @@
-const path = require('path');
-// Chargement des variables d'environnement depuis la racine du projet
-require('dotenv').config({ path: path.resolve(__dirname, '../../../.env') });
+require('dotenv').config();
 
 const { Pool } = require('pg');
 
 // --- Configuration de la Connexion BDD ---
 // Utilisation des variables definies dans le fichier .env pour la securite
 const pool = new Pool({
-  user: process.env.DB_USER || "test",         
-  password: process.env.DB_PASSWORD || "test" , 
-  database: process.env.DB_NAME || "game_db",     
-  port: process.env.DB_PORT || 5432, 
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  port: process.env.DB_PORT,
   host: process.env.DB_HOST || 'localhost',
 });
 
@@ -18,7 +16,7 @@ const pool = new Pool({
 // Stockage temporaire des parties terminees avant insertion en base
 let writeBuffer = [];
 // Intervalle de temps entre chaque ecriture en base (10 secondes)
-const FLUSH_INTERVAL = 10000; 
+const FLUSH_INTERVAL = 10000;
 
 // --- Initialisation de la Base de Donnees ---
 async function initDB() {
@@ -45,13 +43,13 @@ async function initDB() {
 function bufferGameRun(sensorId, score, deaths) {
   if (score > 0) {
     console.log(`Ajout au buffer de persistence : Capteur [${sensorId}] - Score ${score}`);
-    
+
     // Ajout de l'entree dans la memoire tampon avec un timestamp generé par le serveur
-    writeBuffer.push({ 
-        sensorId: sensorId, 
-        score: score, 
-        deaths: deaths, 
-        date: new Date() 
+    writeBuffer.push({
+      sensorId: sensorId,
+      score: score,
+      deaths: deaths,
+      date: new Date()
     });
   }
 }
@@ -72,14 +70,14 @@ async function flushBuffer() {
   try {
     // Debut de la transaction SQL
     await client.query('BEGIN');
-    
+
     for (const run of currentBatch) {
       await client.query(
         'INSERT INTO game_runs(sensor_id, final_score, total_deaths, played_at) VALUES($1, $2, $3, $4)',
         [run.sensorId, run.score, run.deaths, run.date]
       );
     }
-    
+
     // Validation de la transaction
     await client.query('COMMIT');
     console.log("Sauvegarde BDD reussie.");

@@ -1,5 +1,5 @@
 // Chargement de la configuration sécurisée (.env)
-require('dotenv').config({ path: '../../.env' });
+require('dotenv').config();
 
 const minimist = require('minimist');
 const express = require('express');
