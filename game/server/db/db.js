@@ -7,9 +7,9 @@ const { Pool } = require('pg');
 // --- Configuration de la Connexion BDD ---
 // Utilisation des variables definies dans le fichier .env pour la securite
 const pool = new Pool({
-  user: process.env.DB_USER,         
-  password: process.env.DB_PASSWORD, 
-  database: process.env.DB_NAME,     
+  user: process.env.DB_USER || "test",         
+  password: process.env.DB_PASSWORD || "test" , 
+  database: process.env.DB_NAME || "game_db",     
   port: process.env.DB_PORT || 5432, 
   host: process.env.DB_HOST || 'localhost',
 });
