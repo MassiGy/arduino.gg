@@ -8,7 +8,7 @@ const minimist = require('minimist');
 const args = minimist(process.argv.slice(2));
 
 const REMOTE_WS_URL = args.remote || "ws://localhost:3001";
-const LOCAL_PORT = args.port || 8080;
+const LOCAL_PORT = args.wsPort || 8080;
 
 console.log("Remote WebSocket URL:", REMOTE_WS_URL);
 console.log("Local server port:", LOCAL_PORT);
