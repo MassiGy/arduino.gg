@@ -23,8 +23,5 @@ COPY . .
 # Expose ports (HTTP and monitoring)
 EXPOSE 3000 3001
 
-# Ensure environment variables are loaded from host
-ENV DOTENV_CONFIG_PATH=../../.env
-
 # Run the app
 ENTRYPOINT ["node", "server.js"]

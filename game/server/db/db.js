@@ -1,9 +1,12 @@
-require('dotenv').config();
+if (process.NODE_ENV != "production") {
+  // en mode dev, charger les vars d'environnements 
+  // depuis le fichier .env
+  require("dotenv").config()
+}
 
 const { Pool } = require('pg');
 
 // --- Configuration de la Connexion BDD ---
-// Utilisation des variables definies dans le fichier .env pour la securite
 const pool = new Pool({
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,

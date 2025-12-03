@@ -1,5 +1,9 @@
-// Chargement de la configuration sécurisée (.env)
-require('dotenv').config();
+if (process.NODE_ENV != "production") {
+  // en mode dev, charger les vars d'environnements 
+  // depuis le fichier .env
+  require("dotenv").config()
+}
+
 
 const minimist = require('minimist');
 const express = require('express');
