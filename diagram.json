@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "author": "",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-arduino-uno", "id": "uno", "top": 115.8, "left": 18.6, "attrs": {} },
+    {
+      "type": "wokwi-7segment",
+      "id": "sevseg1",
+      "top": -51.78,
+      "left": 116.32,
+      "attrs": { "digits": "4", "common": "cathode", "color": "red" }
+    },
+    { "type": "wokwi-ky-040", "id": "encoder1", "top": 443.3, "left": 95.2, "attrs": {} },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 179,
+      "left": 384,
+      "attrs": { "color": "green", "label": "JUMP" }
+    }
+  ],
+  "connections": [
+    [ "sevseg1:A", "uno:2", "green", [ "v0" ] ],
+    [ "sevseg1:B", "uno:3", "green", [ "v0" ] ],
+    [ "sevseg1:C", "uno:4", "green", [ "v0" ] ],
+    [ "sevseg1:D", "uno:5", "green", [ "v0" ] ],
+    [ "sevseg1:E", "uno:6", "green", [ "v0" ] ],
+    [ "sevseg1:F", "uno:7", "green", [ "v0" ] ],
+    [ "sevseg1:G", "uno:8", "green", [ "v0" ] ],
+    [ "sevseg1:DP", "uno:9", "green", [ "v0" ] ],
+    [ "sevseg1:DIG1", "uno:10", "blue", [ "h-20", "v120" ] ],
+    [ "sevseg1:DIG2", "uno:11", "blue", [ "h-10", "v130" ] ],
+    [ "sevseg1:DIG3", "uno:12", "blue", [ "h10", "v140" ] ],
+    [ "sevseg1:DIG4", "uno:13", "blue", [ "h20", "v150" ] ],
+    [ "encoder1:GND", "uno:GND.2", "black", [ "v20", "h-80" ] ],
+    [ "encoder1:VCC", "uno:5V", "red", [ "v30", "h-90" ] ],
+    [ "encoder1:CLK", "uno:A1", "orange", [ "v40", "h-140" ] ],
+    [ "encoder1:DT", "uno:A2", "orange", [ "v50", "h-150" ] ],
+    [ "btn1:2.l", "uno:GND.1", "black", [ "v20", "h40" ] ],
+    [ "btn1:1.l", "uno:A0", "purple", [ "v30", "h50" ] ]
+  ],
+  "dependencies": {}
+}
