@@ -65,9 +65,13 @@ The system is split into four main containerized services + a database.
 
 ### **Hardware**
 
+To assemble the circuit, please refer to the diagram below. It details the connections for the 7-Segment Display, the Rotary Encoder (Speed), and the Push Button (Jump).
+
+![Arduino Wiring Diagram](./arduino_diagram.png)
+
   * Arduino Board
   * Push Button (Jump Input)
-  * **Physical Rotator/Potentiometer** (Speed Control)
+  * Physical Rotator/Potentiometer (Speed Control)
   * Seven-Segment Display (SevSeg Library)
 
 -----
