@@ -72,7 +72,14 @@ const arduinoPort = new SerialPort({
   baudRate: BAUD_RATE,
   autoOpen: true
 }, err => {
-  console.log("Error on opening the serial port: ", err);
+  
+  if (err) {
+    // On n'affiche l'erreur que si elle existe vraiment
+    console.log("Erreur critique lors de l'ouverture du port : ", err.message);
+  } else {
+    // Sinon, on confirme que c'est bon
+    console.log(`Port série /dev/${SENSOR_ID} ouvert avec succès !`);
+  }
 });
 
 const parser = arduinoPort.pipe(new ReadlineParser());
