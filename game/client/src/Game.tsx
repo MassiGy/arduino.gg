@@ -236,7 +236,10 @@ export default function Game() {
         style={{ width: "100%", height: "100%" }}
       />
 
-      <div id="score">{score}</div>
+      <div id="score">
+        Score: {score}<br/>
+        Deaths: {deathCount}
+      </div>
 
       {!alive && (
         <div id="game-over">

@@ -1,10 +1,14 @@
 {
+  "name": "game-server",
+  "type": "commonjs",
   "dependencies": {
-    "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "pg": "^8.16.3",
     "minimist": "^1.2.8",
     "serialport": "^13.0.0",
     "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "dotenv": "^17.2.3"
   }
 }
