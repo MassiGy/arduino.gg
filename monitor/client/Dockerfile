@@ -1,20 +1,30 @@
-# Use official Node image
-FROM node:20-alpine
+# --- Stage 1: Build ---
+FROM node:20-alpine AS builder
 
-# Set working directory
 WORKDIR /app
 
-# Copy package.json and lock file
-COPY package*.json ./
-
 # Install dependencies
+COPY package.json package-lock.json ./
 RUN npm install
 
-# Copy the rest of the source code
+# Copy the rest of the project
 COPY . .
 
-# Expose Vite dev server port
-EXPOSE 5174
+# Build Vite React app
+RUN npm run build
 
-# Start Vite dev server
-CMD ["npm", "run", "dev", "--", "--host"]
+
+# --- Stage 2: Serve build files ---
+FROM nginx:alpine
+
+# Remove default nginx website
+RUN rm -rf /usr/share/nginx/html/*
+
+# Copy Vite build output to nginx
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+# Expose port 80
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
+
