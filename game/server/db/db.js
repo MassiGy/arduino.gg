@@ -15,40 +15,63 @@ const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
 });
 
-// --- Configuration du Buffer d'Ecriture ---
-// Stockage temporaire des parties terminees avant insertion en base
-let writeBuffer = [];
+// --- Configuration des Buffers d'Ecriture ---
+// Stockage temporaire des parties terminees
+let runBuffer = [];
+// Stockage temporaire des événements de jeu
+let eventBuffer = [];
+
 // Intervalle de temps entre chaque ecriture en base (10 secondes)
 const FLUSH_INTERVAL = 10000;
 
 // --- Initialisation de la Base de Donnees ---
 async function initDB() {
   try {
-    // Creation de la table 'game_runs' si elle n'existe pas
-    // Inclut l'identifiant du capteur pour la tracabilite des donnees
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS game_runs (
-        id SERIAL PRIMARY KEY,
-        sensor_id VARCHAR(50) NOT NULL, 
-        final_score INTEGER NOT NULL,
-        total_deaths INTEGER NOT NULL,
-        played_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
-    `);
-    console.log("Connexion BDD etablie et schema verifie.");
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      // 1. Creation de la table 'game_runs'
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS game_runs (
+          id SERIAL PRIMARY KEY,
+          sensor_id VARCHAR(50) NOT NULL, 
+          final_score INTEGER NOT NULL,
+          total_deaths INTEGER NOT NULL,
+          played_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      // 2. Creation de la table 'game_events'
+      // Stocke le JSON de l'événement sous forme de texte
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS game_events (
+          id SERIAL PRIMARY KEY,
+          sensor_id VARCHAR(50) NOT NULL,
+          event_data TEXT NOT NULL,
+          occurred_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      await client.query('COMMIT');
+      console.log("Connexion BDD etablie et schemas verifies.");
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
   } catch (err) {
     console.error("Erreur critique BDD :", err.message);
   }
 }
 
-// --- Fonction d'Ajout au Buffer ---
-// Appelee par le serveur lorsqu'une partie se termine (Signal Restart)
+// --- Fonction d'Ajout au Buffer (Parties) ---
 function bufferGameRun(sensorId, score, deaths) {
   if (score > 0) {
-    console.log(`Ajout au buffer de persistence : Capteur [${sensorId}] - Score ${score}`);
-
-    // Ajout de l'entree dans la memoire tampon avec un timestamp generé par le serveur
-    writeBuffer.push({
+    console.log(`Ajout au buffer 'Runs' : Capteur [${sensorId}] - Score ${score}`);
+    
+    runBuffer.push({
       sensorId: sensorId,
       score: score,
       deaths: deaths,
@@ -57,27 +80,55 @@ function bufferGameRun(sensorId, score, deaths) {
   }
 }
 
+// --- Fonction d'Ajout au Buffer (Evenements) ---
+// Convertit l'objet event en string JSON avant le stockage
+function bufferGameEvents(sensorId, eventData) {
+  // On s'assure que eventData est une chaine pour la colonne TEXT
+  const eventString = typeof eventData === 'object' ? JSON.stringify(eventData) : eventData;
+
+  // console.log(`Ajout au buffer 'Events' : Capteur [${sensorId}]`); // Decommenter pour debug verbeux
+
+  eventBuffer.push({
+    sensorId: sensorId,
+    eventData: eventString,
+    date: new Date()
+  });
+}
+
 // --- Fonction de Vidage du Buffer (Flush) ---
 // Executee periodiquement pour inserer les donnees en lot (Batch Insert)
 async function flushBuffer() {
-  // Si le buffer est vide, aucune action n'est requise
-  if (writeBuffer.length === 0) return;
+  // Si les deux buffers sont vides, on ne fait rien
+  if (runBuffer.length === 0 && eventBuffer.length === 0) return;
 
-  // Copie locale du buffer et reinitialisation immediate pour ne pas bloquer les nouvelles entrees
-  const currentBatch = [...writeBuffer];
-  writeBuffer = [];
+  // Copie locale des buffers et reinitialisation immediate
+  const currentBatchRuns = [...runBuffer];
+  const currentBatchEvents = [...eventBuffer];
+  
+  runBuffer = [];
+  eventBuffer = [];
 
-  console.log(`Traitement du lot : sauvegarde de ${currentBatch.length} entrées en base...`);
+  const totalOps = currentBatchRuns.length + currentBatchEvents.length;
+  console.log(`Traitement du lot : sauvegarde de ${totalOps} entrées en base...`);
 
   const client = await pool.connect();
   try {
     // Debut de la transaction SQL
     await client.query('BEGIN');
 
-    for (const run of currentBatch) {
+    // 1. Insertion des Runs
+    for (const run of currentBatchRuns) {
       await client.query(
         'INSERT INTO game_runs(sensor_id, final_score, total_deaths, played_at) VALUES($1, $2, $3, $4)',
         [run.sensorId, run.score, run.deaths, run.date]
+      );
+    }
+
+    // 2. Insertion des Events
+    for (const evt of currentBatchEvents) {
+      await client.query(
+        'INSERT INTO game_events(sensor_id, event_data, occurred_at) VALUES($1, $2, $3)',
+        [evt.sensorId, evt.eventData, evt.date]
       );
     }
 
@@ -88,6 +139,9 @@ async function flushBuffer() {
     // Annulation en cas d'erreur pour garantir l'integrite des donnees
     await client.query('ROLLBACK');
     console.error("Echec de la sauvegarde BDD :", e.message);
+    
+    // Optionnel : En cas d'échec critique, on pourrait remettre les items dans le buffer
+    // pour retenter plus tard, mais attention aux boucles infinies d'erreurs.
   } finally {
     // Liberation du client du pool
     client.release();
@@ -97,4 +151,4 @@ async function flushBuffer() {
 // Lancement du timer pour le vidage automatique du buffer
 setInterval(flushBuffer, FLUSH_INTERVAL);
 
-module.exports = { initDB, bufferGameRun };
+module.exports = { initDB, bufferGameRun, bufferGameEvents };

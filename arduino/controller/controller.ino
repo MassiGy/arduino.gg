@@ -1,100 +1,146 @@
 #include "SevSeg.h"
 
-// Bibliothèque pour gérer l'afficheur 7 segments sans gérer chaque LED manuellement
+// =======================================================================================
+//                                   VARIABLES GLOBALES
+// =======================================================================================
+
+// Bibliothèque pour gérer l'afficheur 7 segments
 SevSeg sevseg; 
 
-// --- VARIABLES DE JEU ---
-// Ces variables stockent les données reçues du serveur Node.js
+// --- VARIABLES DE JEU (Reçues du PC) ---
 int globalScore = 0;
 int globalDeaths = 0;
 
-// --- VARIABLES BOUTON (INPUT) ---
-const int buttonPin = A0;    // Le bouton est branché sur A0
-int buttonState = HIGH;      // État actuel (HIGH par défaut car on utilise INPUT_PULLUP)
-int lastButtonState = HIGH;  // État précédent (pour détecter les changements)
 
-// Variables pour l'anti-rebond (Debounce)
-// Sert à éviter qu'un seul appui soit compté comme 10 clics à cause des vibrations mécaniques
+// =======================================================================================
+//                                   ------- BOUTON -------
+// =======================================================================================
+const int buttonPin = A0;    
+int buttonState = HIGH;      
+int lastButtonState = HIGH;  
 unsigned long lastDebounceTime = 0;
-unsigned long debounceDelay = 50; // On attend 50ms pour valider un appui stable
+unsigned long debounceDelay = 50; 
 
+
+// =======================================================================================
+//                               ------- CODEUR ROTATIF -------
+// =======================================================================================
+#define CLK A1
+#define DT  A2
+
+int encoderValue = 6; // Vitesse par défaut
+int currentStateCLK;
+int lastStateCLK;
+
+
+// =======================================================================================
+//                               ------- SETUP -------
+// =======================================================================================
 void setup() {
-  // Communication Série
-  // Vitesse réglée à 9600 bauds pour être synchro avec le serveur Node.js
+  // Communication Série (Vitesse 9600 pour stabilité)
   Serial.begin(9600); 
-  // Timeout très court (2ms) pour éviter que l'Arduino bloque en attendant des données
-  // Cela corrige le bug de luminosité inégale sur l'afficheur
-  Serial.setTimeout(2);
+  Serial.setTimeout(2); // Timeout court pour ne pas bloquer l'affichage
 
-  // Configuration du Bouton
-  // INPUT_PULLUP active la résistance interne de l'Arduino.
-  // Conséquence : Le bouton est HIGH au repos, et passe LOW quand on appuie (connecté au GND).
+  // ------------------ CONFIG BOUTON ------------------
   pinMode(buttonPin, INPUT_PULLUP); 
 
-  // Configuration de l'Afficheur 4 Digits
+  // ------------------ CONFIG CODEUR ROTATIF ------------------
+  pinMode(CLK, INPUT);
+  pinMode(DT, INPUT);
+  // Lecture de l'état initial du codeur
+  lastStateCLK = digitalRead(CLK);
+
+  // ------------------ CONFIG 4 DIGIT 7 SEGMENT ------------------
   byte numDigits = 4; 
-  byte digitPins[] = {10, 11, 12, 13};            // Pins pour choisir quel chiffre s'allume
-  byte segmentPins[] = {2, 3, 4, 5, 6, 7, 8, 9};  // Pins pour dessiner les segments (A-G + Point)
+  byte digitPins[] = {10, 11, 12, 13};            
+  byte segmentPins[] = {2, 3, 4, 5, 6, 7, 8, 9};  
   bool resistorsOnSegments = false; 
-  byte hardwareConfig = COMMON_CATHODE; // Type d'écran (Cathode commune)
-  bool updateWithDelays = false; // False recommandé pour ne pas bloquer le code
-  bool leadingZeros = true;      // Important : Affiche "05" au lieu de "5" pour garder l'alignement
+  byte hardwareConfig = COMMON_CATHODE; 
+  bool updateWithDelays = false; 
+  bool leadingZeros = true;      
   bool disableDecPoint = false; 
 
-  // Initialisation de l'objet écran
   sevseg.begin(hardwareConfig, numDigits, digitPins, segmentPins, resistorsOnSegments,
   updateWithDelays, leadingZeros, disableDecPoint);
   
-  sevseg.setBrightness(90); // Luminosité
+  sevseg.setBrightness(90); 
   sevseg.setNumber(0); 
 }
 
+
+// =======================================================================================
+//                               ------- BOUCLE -------
+// =======================================================================================
 void loop() {
-  // ---RAFRAÎCHISSEMENT DE L'ÉCRAN ---
-  // Cette fonction doit être appelée en permanence pour créer l'illusion d'optique (persistance rétinienne)
+  
+  // ---------------------------------------------------------
+  // 1. REFRESH DISPLAY (Priorité Absolue)
+  // ---------------------------------------------------------
   sevseg.refreshDisplay(); 
 
-  // ---LOGIQUE DU BOUTON (JUMP) ---
+
+  // ---------------------------------------------------------
+  // 2. LOGIQUE BOUTON (Jump)
+  // ---------------------------------------------------------
   int reading = digitalRead(buttonPin);
 
-  // Si on détecte un changement (bruit ou vrai appui), on reset le chrono
   if (reading != lastButtonState) {
     lastDebounceTime = millis();
   }
 
-  // Si l'état est stable depuis 50ms (le signal ne rebondit plus)
   if ((millis() - lastDebounceTime) > debounceDelay) {
-    
-    // Si l'état a changé par rapport à ce qu'on avait mémorisé
     if (reading != buttonState) {
       buttonState = reading;
-
-      // C'EST ICI QU'ON ENVOIE LE JUMP AU PC
-      // On vérifie LOW car en INPUT_PULLUP, appuyer = connecter au GND (0V)
       if (buttonState == LOW) {
-        Serial.println("JUMP"); 
+        Serial.println("JUMP"); // Envoi de l'action de saut
       }
     }
   }
-  
-  // On sauvegarde la lecture pour la prochaine boucle
   lastButtonState = reading;
 
 
-  // ---RÉCEPTION DES DONNÉES DU JEU (OUTPUT) ---
-  // On écoute si le PC nous envoie des mises à jour (Score ou Morts)
+  // ---------------------------------------------------------
+  // 3. LOGIQUE CODEUR ROTATIF (Vitesse)
+  // ---------------------------------------------------------
+  currentStateCLK = digitalRead(CLK);
+
+  // Si l'état a changé et que c'est un front montant (passage à 1)
+  if (currentStateCLK != lastStateCLK  && currentStateCLK == 1){
+
+    // Détermination du sens de rotation
+    if (digitalRead(DT) != currentStateCLK) {
+      // Sens Horaire : Accélérer
+      encoderValue--; 
+    } else {
+      // Sens Anti-Horaire : Ralentir
+      encoderValue++; 
+    }
+
+    // Limites de sécurité (Vitesse min 1, max 20)
+    if (encoderValue < 1) encoderValue = 1; 
+    if (encoderValue > 20) encoderValue = 20;
+
+    // Envoi de la commande de vitesse au PC (Format "V6")
+    Serial.print("V");
+    Serial.println(encoderValue);
+  }
+  // Mise à jour de l'état précédent du CLK
+  lastStateCLK = currentStateCLK;
+
+
+  // ---------------------------------------------------------
+  // 4. RECEPTION SERIAL (Score / Morts)
+  // ---------------------------------------------------------
+  // On lit tant qu'il y a des données pour vider le buffer
   while (Serial.available()) {
     char c = (char)Serial.read();
     
-    // Protocole défini avec le back : 'S' suivi du score (ex: S12)
     if (c == 'S') {
       int val = Serial.parseInt();
-      // On limite à 99 car on n'a que 2 chiffres dédiés au score sur l'écran
       if (val > 99) val = 99; 
       globalScore = val;
     }
     
-    // Protocole : 'D' suivi des morts (ex: D05)
     else if (c == 'D') {
       int val = Serial.parseInt();
       if (val > 99) val = 99;
@@ -102,12 +148,11 @@ void loop() {
     }
   }
 
-  // --- D. CALCUL ET AFFICHAGE FINAL ---
-  // Astuce mathématique pour afficher 2 infos sur un seul écran :
-  // Les milliers/centaines sont le Score, les dizaines/unités sont les Morts.
-  // Score x, Morts y => x.y 
-  int displayValue = (globalScore * 100) + globalDeaths;
 
-  // Le '2' indique qu'on allume le point décimal à la position 2 (SS.DD) pour séparer visuellement
+  // ---------------------------------------------------------
+  // 5. UPDATE DISPLAY
+  // ---------------------------------------------------------
+  // Score à gauche, Morts à droite (Format 00.00)
+  int displayValue = (globalScore * 100) + globalDeaths;
   sevseg.setNumber(displayValue, 2);
 }
