@@ -1,7 +1,5 @@
 {
   "name": "monitor-arduino",
-  "version": "1.0.0",
-  "main": "monitor-arduino.js",
   "type": "commonjs",
   "dependencies": {
     "express": "^4.21.2",
