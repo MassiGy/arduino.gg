@@ -34,19 +34,23 @@ services:
 
   game-client:
     image: game-client
-    network_mode: "host"
+    #network_mode: "host"
     container_name: game-client
     stdin_open: true
     tty: true
+    ports:
+      - 5173:80
     depends_on:
       - game-server
 
   monitor-client:
     image: monitor-client
-    network_mode: "host"
+    #network_mode: "host"
     container_name: monitor-client
     stdin_open: true
     tty: true
+    ports:
+      - 5174:80
     depends_on:
       - monitor-arduino
 
