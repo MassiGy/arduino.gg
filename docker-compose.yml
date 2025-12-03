@@ -17,6 +17,9 @@ services:
     stdin_open: true
     tty: true
     command: --gameWsPort=3000 --monitorsWsPort=3001 --minScore=5
+    privileged: true
+    devices:
+      - "/dev/ttyACM0:/dev/ttyACM0"
     env_file:
       - .env
     depends_on:
