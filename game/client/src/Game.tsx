@@ -253,12 +253,12 @@ export default function Game() {
       />
 
 
-      <div id="score" style={{ position: "absolute", top: "10px", right: "20px", fontSize: "24px", color: "white", textAlign: "right" }}
+      <div id="score" style={{ position: "absolute", top: "10px", right: "20px", fontSize: "24px", color: "white", textAlign: "right" }}>
         <div>Score: {score}</div>
         <br/>
         <div>Deaths: {deathCount}</div>
-        {/* AJOUT: Affichage de la vitesse */}
-        <div style={{ fontSize: "16px", color: "#ddd" }}>Speed: {displaySpeed}</div>
+        
+        <div style={{ fontSize: "16px", color: "#ddd" }}> Speed: {displaySpeed}</div>
 
       </div>
 
