@@ -198,6 +198,11 @@ To test the **Monitor Dashboard**:
 3.  Play the game; stats will update in real-time on the Monitor.
 
 
+----- 
+
+# Video demo
+
+https://github.com/user-attachments/assets/b9b0e9fb-1e80-46e1-b099-3955b6ad9090
 
 
 
